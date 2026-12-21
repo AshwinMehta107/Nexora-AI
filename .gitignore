@@ -1,32 +1,14 @@
-node_modules 
-.env 
+# Local environment files in the root, Client, and server
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
 
+# Dependencies and generated builds
+node_modules/
+dist/
+dist-ssr/
 
-
-
-
-
-
-
-
-
-
-
- 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+# Local logs
+*.log

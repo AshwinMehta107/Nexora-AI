@@ -1,22 +1,84 @@
 import { useState } from "react";
 import { useAppContext } from "../context/useAppContext";
 import { assets } from "../assets/assets";
+import Brand from "./Brand";
 
+function ChatRow({ chat, onOpen }) {
+  const { renameChat, deleteChat } = useAppContext()
+  const [draft, setDraft] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const title = chat.renamed || chat.name !== 'New Chat'
+    ? chat.name : chat.messages[0]?.content.slice(0, 32) || chat.name
+
+  async function save(event) {
+    event.preventDefault()
+    if (saving || !draft.trim()) return
+    setSaving(true)
+    try {
+      await renameChat(chat._id, draft.trim())
+      setDraft(null)
+    } catch (err) {
+      setError(err.message || 'Unable to rename chat.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (draft !== null) return (
+    <form onSubmit={save} className="rounded-md border border-purple-500 p-2">
+      <input autoFocus aria-label="Chat name" maxLength={100} disabled={saving}
+        className="w-full rounded border border-gray-400 p-1 text-sm outline-purple-500"
+        value={draft} onFocus={(event) => event.target.select()}
+        onChange={(event) => { setDraft(event.target.value); setError('') }}
+        onKeyDown={(event) => { if (event.key === 'Escape') setDraft(null) }} />
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+      <div className="mt-2 flex justify-end gap-3 text-sm">
+        <button type="button" disabled={saving} onClick={() => setDraft(null)} className="cursor-pointer">Cancel</button>
+        <button disabled={saving || !draft.trim()} className="rounded bg-purple-700 px-3 py-1 text-white cursor-pointer disabled:opacity-50">
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </form>
+  )
+
+  return (
+    <div className="flex items-center rounded-md border border-gray-300 dark:border-[#80609F]/15 dark:bg-[#57317C]/10 px-2">
+      <button type="button" onClick={onOpen} title={title} className="min-w-0 flex-1 cursor-pointer p-2 text-left">
+        <span className="block truncate">{title}</span>
+        <span className="block text-xs text-gray-500 dark:text-[#B1A6C0]">
+          {new Date(chat.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+        </span>
+      </button>
+      <button type="button" title="Rename chat" aria-label={`Rename ${title}`}
+        className="cursor-pointer rounded p-2 hover:bg-purple-500/15"
+        onClick={() => { setError(''); setDraft(title) }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 5l4 4M3 21l5-1L21 7a2.83 2.83 0 0 0-4-4L4 16z" />
+        </svg>
+      </button>
+      <button type="button" title="Delete chat" aria-label={`Delete ${title}`}
+        onClick={() => void deleteChat(chat._id)} className="cursor-pointer rounded p-2 hover:bg-red-500/15">
+        <img src={assets.bin_icon} className="w-4 not-dark:invert" alt="" />
+      </button>
+    </div>
+  )
+}
 
 const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
 
-  const { chats, setSelectedChats, theme, setTheme, user, navigate, createChat, deleteChat, logout } = useAppContext()
+  const { chats, setSelectedChats, theme, setTheme, user, navigate, createChat, logout } = useAppContext()
 
   const [search, setSearch] = useState('')
 
 
 
   return (
-    <div className={`flex flex-col h-screen min-w-72 p-5 dark:bg-gradient-to-b from-[#242124]/30 to-[#000000]/30 border-[#80609F]/30 backdrop-blur-3xl transition-all duration-500 max-md:absolute left-0 z-1 ${!isMenuOpen && 'max-md:-translate-x-full' }`}>
+    <div className={`flex flex-col h-screen w-72 shrink-0 p-5 dark:bg-gradient-to-b from-[#242124]/30 to-[#000000]/30 border-[#80609F]/30 backdrop-blur-3xl transition-all duration-500 max-md:absolute left-0 z-1 ${!isMenuOpen && 'max-md:-translate-x-full' }`}>
 
 
     {/* Logo */}
-      <img src={theme === 'dark' ? assets.logo_full : assets.logo_full_dark}  alt=""  className="w-full max-w-48"/>
+      <Brand />
 
 
 
@@ -64,7 +126,7 @@ const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
 
       { chats.length > 0  && <p className="mt-4 text-sm">Recent Chats </p>}
 
-      <div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {
           chats.filter((chat) => {
             const searchableText = [chat.name, ...chat.messages.map((message) => message.content)]
@@ -73,34 +135,11 @@ const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
               .toLowerCase()
             return searchableText.includes(search.toLowerCase())
           }).map((chat) => (
-            <div onClick={ ()=> {navigate('/'); setSelectedChats(chat); setIsMenuOpen(false)}}
-            key = {chat._id} className="p-2 px-4 dark:bg-[#57317C]/10 border border-gray-300 dark:border-[#80609F]/15 rounded-md cursor-pointer flex justify-between group">
-
-
-              <div>
-
-                <p className="truncate w-full">
-              {chat.messages.length > 0 ? chat.messages[0].content.slice(0,32) : chat.name}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-[#B1A6C0]">
-
-                  {new Date(chat.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                </p>
-              </div>
-
-            <button
-              type="button"
-              aria-label={`Delete ${chat.name}`}
-              onClick={(event) => {
-                event.stopPropagation()
-                void deleteChat(chat._id)
-              }}
-              className="hidden group-hover:block">
-              <img src={assets.bin_icon} className="w-4 cursor-pointer not-dark:invert" alt="" />
-            </button>
-
-
-            </div>
+            <ChatRow key={chat._id} chat={chat} onOpen={() => {
+              navigate('/')
+              setSelectedChats(chat)
+              setIsMenuOpen(false)
+            }} />
           ))
         }
       </div>
@@ -126,7 +165,7 @@ const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
       <img src= {assets.diamond_icon} className ="w-4.5 not-dark:invert" alt="" />
       <div className="flex flex-col text-sm">
         <p>Credits :{user?.credits}</p>
-        <p className="text-xs text-gray-400">Purchase credits to use chatbotAI</p>
+        <p className="text-xs text-gray-400">Purchase credits to use Nexora AI</p>
       </div>
     </div>
 
@@ -160,12 +199,14 @@ const Sidebar = ({ isMenuOpen, setIsMenuOpen }) => {
 
     {/* User Account */}
 
-   <div className="flex items-center gap-3 p-3 mt-4 border border-gray-300 dark:border-white/15 rounded-md cursor-pointer">
-        <img src= {assets.user_icon} className ="w-7 rounded" />
+   <div className="flex items-center gap-3 p-3 mt-4 border border-gray-300 dark:border-white/15 rounded-md">
+        <img src={assets.user_icon} className="w-7 rounded" alt="" />
       <p className="flex-1 text-sm dark:text-primary truncate ">{user ? user.name : 'Login your account'} </p>
 
-      {user && <button type="button" onClick={logout} aria-label="Log out">
-        <img src={assets.logout_icon} className="h-5 cursor-pointer not-dark:invert" alt="Log out" />
+      {user && <button type="button" onClick={() => { setIsMenuOpen(false); logout() }}
+        className="flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium cursor-pointer hover:bg-purple-100 dark:hover:bg-white/10">
+        <img src={assets.logout_icon} className="h-5 not-dark:invert" alt="" />
+        Log out
       </button>}
       </div>
 

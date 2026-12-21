@@ -54,11 +54,11 @@ const Login = () => {
             </div>
             {state === "register" ? (
                 <p>
-                    Already have account? <span onClick={() => setState("login")} className="text-purple-700 cursor-pointer">click here</span>
+                    Already have an account? <button type="button" onClick={() => { setPassword(''); setState('login') }} className="text-purple-700 cursor-pointer">Log in</button>
                 </p>
             ) : (
                 <p>
-                    Create an account? <span onClick={() => setState("register")} className="text-purple-700 cursor-pointer">click here</span>
+                    New here? <button type="button" onClick={() => { setPassword(''); setState('register') }} className="text-purple-700 cursor-pointer">Sign up</button>
                 </p>
             )}
             

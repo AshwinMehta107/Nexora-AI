@@ -6,6 +6,7 @@ const chatSchema = new mongoose.Schema({
     userId : {type:mongoose.Schema.Types.ObjectId, ref:"User",required:true},
     userName :{type:String,required:true},
     name :{type: String,required:true},
+    renamed: { type: Boolean, default: false },
     messages:[
         {
             isImage:{type:Boolean , required: true},

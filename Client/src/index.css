@@ -21,6 +21,45 @@
    all: revert;
 }
 
+.reset-tw pre,
+.reset-tw code {
+  font-family: ui-monospace, Consolas, "Liberation Mono", monospace;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  tab-size: 4;
+}
+
+.reset-tw pre {
+  margin: 0.75rem 0;
+  padding: 1rem;
+  border: 1px solid #334155;
+  border-radius: 0.625rem;
+  background: #111827;
+  color: #f8fafc;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reset-tw pre > code {
+  color: inherit;
+  white-space: inherit;
+}
+
+.reset-tw :not(pre) > code,
+.reset-tw > code {
+  padding: 0.1em 0.3em;
+  border-radius: 0.25rem;
+  background: #ede9fe;
+  color: #4c1d95;
+  overflow-wrap: anywhere;
+}
+
+.dark .reset-tw :not(pre) > code,
+.dark .reset-tw > code {
+  background: #382857;
+  color: #f5f3ff;
+}
+
 .loader div:nth-last-child(2){
    animation-delay:0.2s;
 }

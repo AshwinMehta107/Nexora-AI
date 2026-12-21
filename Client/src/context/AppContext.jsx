@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from "react-router-dom";
 import AppContext from './appContext'
+import { readReply } from './readReply'
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '')
 
-const request = async (path, { token, ...options } = {}) => {
+const request = async (path, { token = localStorage.getItem('token'), onDelta, ...options } = {}) => {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
   })
-  const data = await response.json().catch(() => ({}))
+  const data = await readReply(response, onDelta)
   if (!response.ok || !data.success) throw new Error(data.message || 'Request failed')
   return data
 }
@@ -27,6 +28,7 @@ export const AppContextProvider = ({ children }) => {
     const fetchUserChats = useCallback(async (token = localStorage.getItem('token')) => {
         if (!token) return []
         const data = await request('/api/chat/get', { token })
+        if (localStorage.getItem('token') !== token) return []
         setChats(data.chats)
         setSelectedChats((current) => data.chats.find((chat) => chat._id === current?._id) || data.chats[0] || null)
         return data.chats
@@ -37,10 +39,12 @@ export const AppContextProvider = ({ children }) => {
         if (!token) return null
         try {
             const data = await request('/api/user/data', { token })
+            if (localStorage.getItem('token') !== token) return null
             setUser(data.user)
             await fetchUserChats(token)
             return data.user
         } catch {
+            if (localStorage.getItem('token') !== token) return null
             localStorage.removeItem('token')
             setUser(null)
             setChats([])
@@ -55,6 +59,15 @@ export const AppContextProvider = ({ children }) => {
         return data.chat
     }, [fetchUserChats])
 
+    const renameChat = useCallback(async (chatId, name) => {
+        const data = await request('/api/chat/rename', {
+            method: 'PATCH', body: JSON.stringify({ chatId, name }),
+        })
+        const update = (chat) => chat?._id === chatId ? { ...chat, ...data.chat } : chat
+        setChats((current) => current.map(update))
+        setSelectedChats(update)
+    }, [])
+
     const deleteChat = useCallback(async (chatId) => {
         await request('/api/chat/delete', { method: 'POST', token: localStorage.getItem('token'), body: JSON.stringify({ chatId }) })
         setChats((current) => current.filter((chat) => chat._id !== chatId))
@@ -66,7 +79,7 @@ export const AppContextProvider = ({ children }) => {
         setUser(null)
         setChats([])
         setSelectedChats(null)
-        navigate('/')
+        navigate('/', { replace: true })
     }, [navigate])
 
     useEffect(() => {
@@ -92,7 +105,7 @@ export const AppContextProvider = ({ children }) => {
     selectedChats,
     setSelectedChats,
     theme,
-    setTheme, request, API_URL, refreshUser, fetchUserChats, createChat, deleteChat, logout};
+    setTheme, request, API_URL, refreshUser, fetchUserChats, createChat, renameChat, deleteChat, logout};
 
     return (
         <AppContext.Provider value = {value}>
