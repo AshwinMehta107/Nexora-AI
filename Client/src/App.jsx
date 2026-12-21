@@ -1,46 +1,37 @@
 import { useState } from "react"
-import Sidebar from "./components/Sidebar";
-import { Route, Routes, useLocation } from "react-router-dom";
-import ChatBox from "./components/ChatBox";
-import Credits from "./pages/Credits";
-import Community from "./pages/Community";
-import { assets } from "./assets/assets";
-import Loading from "./pages/Loading";
-import Login from "./pages/Login";
-import { useAppContext } from "./context/useAppContext";
+import { Route, Routes, useLocation } from "react-router-dom"
+import { Menu, Coins } from "lucide-react"
+import Sidebar from "./components/Sidebar"
+import ChatBox from "./components/ChatBox"
+import Credits from "./pages/Credits"
+import Community from "./pages/Community"
+import Loading from "./pages/Loading"
+import Login from "./pages/Login"
+import { useAppContext } from "./context/useAppContext"
+import './workspace.css'
 
-const App = () => {
+export default function App() {
+  const { user, selectedChats, navigate } = useAppContext()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  if (pathname === '/loading') return <Loading/>
+  if (!user) return <Login/>
+  const title = pathname === '/credits' ? 'Credits' : pathname === '/community' ? 'Community images'
+    : selectedChats?.renamed ? selectedChats.name : selectedChats?.messages[0]?.content || 'New chat'
 
-   const { user } = useAppContext()
-
-
-  const [isMenuOpen , setIsMenuOpen ] = useState(false)
-  const {pathname} = useLocation()
-
-  if(pathname === '/loading') return <Loading/>
-  return (
-    <>
-
-    { user && !isMenuOpen && <img src= {assets.menu_icon } alt="Open menu" className= "absolute top-3 left-3 w-8 h-8 cursor-pointer md:hidden not-dark:invert" onClick={() => setIsMenuOpen (true)}/>}
-
-    { user ? (
-        <div className="dark:bg-gradient-to-b from-[#242124] to-[#000000] dark:text-white">
-        <div className="flex h-screen w-screen">
-          <Sidebar isMenuOpen = {isMenuOpen} setIsMenuOpen = {setIsMenuOpen} />
-          <Routes>
-            <Route path="/" element={<ChatBox />} />
-            <Route path="/credits" element={<Credits />} />
-            <Route path="/community" element={<Community />} />
-          </Routes>
-        </div>
-      </div>
-    ) : (
-      <div className="bg-gradient-to-b from-[#242124] to-[#000000] flex items-center justify-center h-screen w-screen">
-        <Login/>
-      </div>
-        )}
-        </>
-      )
-    }
-
-    export default App;
+  return <div className="workspace" onKeyDown={e => {if (e.key === 'Escape') setIsMenuOpen(false)}}>
+    <Sidebar isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
+    <main>
+      <header>
+        <button aria-label="Open menu" className="md:hidden" onClick={() => setIsMenuOpen(true)}><Menu size={22}/></button>
+        <span className="truncate">{title}</span>
+        <button className="balance" onClick={() => navigate('/credits')}><Coins size={16}/>{user.credits} credits</button>
+      </header>
+      <Routes>
+        <Route path="/" element={<ChatBox />} />
+        <Route path="/credits" element={<Credits />} />
+        <Route path="/community" element={<Community />} />
+      </Routes>
+    </main>
+  </div>
+}
